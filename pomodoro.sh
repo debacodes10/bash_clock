@@ -1,6 +1,25 @@
 #!/bin/bash
 
-DURATION=$((2*60))
+MINUTES=25
+
+while getopts "m:" opt; do
+    case $opt in
+        m) 
+            if [[ "$OPTARG" =~ ^[0-9]+$ ]]; then
+                MINUTES=$OPTARG
+            else
+                echo -e "\033[1;31mError: Minutes must be a positive integer.\033[0m"
+                echo "Usage: $0 [-m minutes]"
+                exit 1
+            fi
+            ;;
+        *) echo "Usage: $0 [-m minutes]"; 
+        exit 1 
+        ;;
+    esac
+done
+
+DURATION=$((MINUTES * 60))
 TOTAL=$DURATION
 ELAPSED=0
 
