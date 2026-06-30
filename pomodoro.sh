@@ -1,5 +1,6 @@
 #!/bin/bash
 
+LOG_FILE="$HOME/.pomodoro_history"
 MINUTES=25
 
 while getopts "m:" opt; do
@@ -23,9 +24,12 @@ DURATION=$((MINUTES * 60))
 TOTAL=$DURATION
 ELAPSED=0
 
+START_DATE=$(date +%Y-%m-%d)
+START_TIME=$(date +%H:%M:%S)
+
 cleanup() {
     echo -e "\033[?25h"
-    echo -e "\nTimer stopped."
+    echo -e "\nTimer stopped. (Session not logged)"
     exit 0
 }
 trap cleanup SIGINT SIGTERM
@@ -59,3 +63,7 @@ done
 
 echo -e "\033[?25h"
 echo -e "\nPomodoro finished. Take a break."
+
+END_TIME=$(date +%H:%M:%S)
+echo "$START_DATE, $START_TIME, $END_TIME, ${MINUTES}m" >> "$LOG_FILE"
+echo "Session successfully logged to $LOG_FILE."
