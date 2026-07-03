@@ -3,6 +3,7 @@
 LOG_FILE="$HOME/.pomodoro_history"
 MINUTES=25
 TAG="work"
+SHOW_SUMMARY=false
 
 ALLOWED_TAGS=("work" "study" "break")
 
@@ -15,7 +16,7 @@ contains_element() {
     return 1
 }
 
-while getopts "m:t:" opt; do
+while getopts "m:t:s" opt; do
     case $opt in
         m) 
             if [[ "$OPTARG" =~ ^[0-9]+$ ]]; then
@@ -36,11 +37,51 @@ while getopts "m:t:" opt; do
                 exit 1
             fi
             ;;
-        *) echo "Usage: $0 [-m minutes] [-t work|break|study]"; 
+        s) 
+            SHOW_SUMMARY=true
+            ;;
+        *) echo "Usage: $0 [-m minutes] [-t work|break|study] [-s]"; 
         exit 1 
         ;;
     esac
 done
+
+# --- INTERACTIVE DASHBOARD REPORTING ---
+if [ "$SHOW_SUMMARY" = true ]; then
+    if [ ! -f "$LOG_FILE" ] || [ ! -s "$LOG_FILE" ]; then
+        echo -e "\033[1;33mNo session history found yet. Go get some work done!\033[0m"
+        exit 0
+    fi
+
+    echo -e "\033[1;36m====================================================\033[0m"
+    echo -e "\033[1;36m             🎯 POMODORO FOCUS DASHBOARD            \033[0m"
+    echo -e "\033[1;36m====================================================\033[0m"
+
+    awk -F, '
+    BEGIN {
+        total_sessions = 0
+        total_minutes = 0
+        print "\033[1mDATE       | START    | END      | LENGTH   | CATEGORY\033[0m"
+        print "----------------------------------------------------"
+    }
+    {
+        date_col = $1; start_col = $2; end_col = $3; len_str = $4
+        gsub(/m/, "", $4)
+        tag_col = toupper($5)
+
+        printf "%s | %s | %s | %-8s | %s\n", date_col, start_col, end_col, len_str, tag_col
+        
+        total_sessions++
+        total_minutes += $4
+    }
+    END {
+        print "----------------------------------------------------"
+        printf "\033[1;32m📊 Summary: %d total sessions completed (%d focus minutes tracked)\033[0m\n", total_sessions, total_minutes
+        print "\033[1;36m====================================================\033[0m"
+    }' "$LOG_FILE"
+
+    exit 0
+fi
 
 DURATION=$((MINUTES * 60))
 TOTAL=$DURATION
